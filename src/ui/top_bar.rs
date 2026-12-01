@@ -17,8 +17,7 @@ pub(super) fn show(app: &mut PcbApp, root: &mut egui::Ui) {
             let browse_file_button = 
             egui::Button::new(egui::RichText::new("Browse files")
                     .strong()
-                    .color(Color32::WHITE))
-                        .fill(fill);
+                    .color(Color32::WHITE));
 
             let expert_button =
                 egui::Button::new(egui::RichText::new(label)
