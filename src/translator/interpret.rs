@@ -1,10 +1,10 @@
-use gerber_parser::{GerberDoc};
+use crate::translator::types::*;
+use gerber_parser::GerberDoc;
 use gerber_types::{
     Aperture, Command, CoordinateNumber, CoordinateOffset, Coordinates, DCode, ExtendedCode,
     FunctionCode, GCode, InterpolationMode, Operation, Polarity,
 };
 use std::collections::HashMap;
-use crate::translator::types::*;
 
 #[derive(Clone, Copy)]
 enum Mode {
@@ -186,8 +186,7 @@ pub fn interpret(doc: &GerberDoc) -> Result<Vec<Item>, String> {
                             diameter,
                         },
                     });
-                }
-                /*_ => {}*/
+                } /*_ => {}*/
             },
             Command::FunctionCode(FunctionCode::MCode(_)) => state.flush_stroke(), // end of file
             _ => {}

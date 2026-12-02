@@ -1,10 +1,10 @@
+use anyhow::anyhow;
+use gerber_parser::GerberDoc;
+use gerber_viewer::GerberLayer;
+use gerber_viewer::gerber_types::{Command, ExtendedCode, Unit};
 use std::collections::HashMap;
 use std::io::{BufReader, Cursor};
 use std::path::Path;
-use anyhow::anyhow;
-use gerber_viewer::GerberLayer;
-use gerber_viewer::gerber_types::{Command, ExtendedCode, Unit};
-use gerber_parser::GerberDoc;
 
 use crate::board::layer::{LoadedLayer, style_for};
 use crate::board::zip_reader::read_zip;
@@ -205,7 +205,7 @@ pub fn grb_parse(zip_path: String) -> anyhow::Result<Vec<GerberDoc>> {
     let _some_input = String::from(zip_path);
     let mut gerber_files = HashMap::new();
     let mut docs = Vec::new();
-    read_zip(&_some_input, &file_names, |name, bytes|{
+    read_zip(&_some_input, &file_names, |name, bytes| {
         gerber_files.insert(name, bytes);
     })?;
 

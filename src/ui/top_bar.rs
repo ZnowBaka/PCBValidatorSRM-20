@@ -14,15 +14,14 @@ pub(super) fn show(app: &mut PcbApp, root: &mut egui::Ui) {
             } else {
                 (Color32::from_rgb(140, 40, 40), "Expert mode")
             };
-            let browse_file_button = 
-            egui::Button::new(egui::RichText::new("Browse files")
+            let browse_file_button = egui::Button::new(
+                egui::RichText::new("Browse files")
                     .strong()
-                    .color(Color32::WHITE));
+                    .color(Color32::WHITE),
+            );
 
             let expert_button =
-                egui::Button::new(egui::RichText::new(label)
-                .strong()
-                .color(Color32::WHITE))
+                egui::Button::new(egui::RichText::new(label).strong().color(Color32::WHITE))
                     .fill(fill);
 
             if ui
@@ -31,7 +30,7 @@ pub(super) fn show(app: &mut PcbApp, root: &mut egui::Ui) {
             {
                 app.open_file_browser();
             }
-            
+
             ui.add_space(ui.available_width() - button_width);
 
             if ui

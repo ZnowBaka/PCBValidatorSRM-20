@@ -2,8 +2,6 @@ use std::f32::consts::TAU;
 
 use crate::translator::types::*;
 
-
-
 pub fn item_to_polygons(item: &Item, max_cord_error: i64) -> Vec<Vec<Position>> {
     let mut polygons = match &item.shape {
         Shape::Polygon(corners) => vec![corners.clone()],
@@ -18,25 +16,28 @@ pub fn item_to_polygons(item: &Item, max_cord_error: i64) -> Vec<Vec<Position>> 
     polygons
 }
 
-
-fn circle_poly(center: Position, diameter: i64, max_cord_error:i64) -> Vec<Position> {
+fn circle_poly(center: Position, diameter: i64, max_cord_error: i64) -> Vec<Position> {
     let radius = diameter as f64 / 2.0;
-    let max_angle_step = 2.0 * (1.0 - max_cord_error as f64 / radius).clamp(-1.0, 1.0).acos();
-    let n = ((TAU as f64/ max_angle_step).ceil() as usize).max(8);
-    (0..n).map(|i| {
-        let angle = TAU as f64 * i as f64 / n as f64;
-        Position {
-            x: center.x + (radius * angle.cos()).round() as i64,
-            y: center.y + (radius * angle.sin()).round() as i64,
-        }
-    })
-    .collect()
+    let max_angle_step = 2.0
+        * (1.0 - max_cord_error as f64 / radius)
+            .clamp(-1.0, 1.0)
+            .acos();
+    let n = ((TAU as f64 / max_angle_step).ceil() as usize).max(8);
+    (0..n)
+        .map(|i| {
+            let angle = TAU as f64 * i as f64 / n as f64;
+            Position {
+                x: center.x + (radius * angle.cos()).round() as i64,
+                y: center.y + (radius * angle.sin()).round() as i64,
+            }
+        })
+        .collect()
 }
 
 fn segment_rectangle(start: Position, end: Position, stroke_width: i64) -> Option<Vec<Position>> {
     let delta_x = (end.x - start.x) as f64;
     let delta_y = (end.y - start.y) as f64;
-    
+
     let segment_length: f64 = delta_x.hypot(delta_y);
     if segment_length < 1.0 {
         return None;
@@ -60,8 +61,7 @@ fn segment_rectangle(start: Position, end: Position, stroke_width: i64) -> Optio
     ])
 }
 
-fn stroke_to_poly(path: &[Position],stroke_width: i64, max_cord_error: i64) -> Vec<Vec<Position>> {
-
+fn stroke_to_poly(path: &[Position], stroke_width: i64, max_cord_error: i64) -> Vec<Vec<Position>> {
     let mut polygons = Vec::new();
 
     for &vertex in path {
@@ -90,4 +90,3 @@ fn ensure_counter_clockwise(polygon: &mut Vec<Position>) {
         polygon.reverse();
     }
 }
-
