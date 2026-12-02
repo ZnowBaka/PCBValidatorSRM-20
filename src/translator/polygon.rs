@@ -1,8 +1,10 @@
-use crate::types::*;
-use std::f64::const::TAU;
+use std::f32::consts::TAU;
+
+use crate::translator::types::*;
 
 
-pub fn item_to_polygons(item: &Item, max_cord_error: i64) -> Vec<Vec<Pt>> {
+
+pub fn item_to_polygons(item: &Item, max_cord_error: i64) -> Vec<Vec<Position>> {
     let mut polygons = match &item.shape {
         Shape::Polygon(corners) => vec![corners.clone()],
         Shape::Disk { center, diameter } => {
@@ -11,19 +13,19 @@ pub fn item_to_polygons(item: &Item, max_cord_error: i64) -> Vec<Vec<Pt>> {
         Shape::Stroke { path, width } => stroke_to_poly(path, *width, max_cord_error),
     };
     for polygon in &mut polygons {
-        ensure_counter_clockwise(polygon)?;
+        ensure_counter_clockwise(polygon);
     }
     polygons
 }
 
 
-fn circle_poly(center: Pt, diameter: i64, max_cord_error:i64) -> Vec<Pt> {
+fn circle_poly(center: Position, diameter: i64, max_cord_error:i64) -> Vec<Position> {
     let radius = diameter as f64 / 2.0;
     let max_angle_step = 2.0 * (1.0 - max_cord_error as f64 / radius).clamp(-1.0, 1.0).acos();
-    let n = ((TAU / max_angle_step).ceil() as usize).max(8);
+    let n = ((TAU as f64/ max_angle_step).ceil() as usize).max(8);
     (0..n).map(|i| {
-        let angle = TAU * i as f64 / n as f64;
-        Pt {
+        let angle = TAU as f64 * i as f64 / n as f64;
+        Position {
             x: center.x + (radius * angle.cos()).round() as i64,
             y: center.y + (radius * angle.sin()).round() as i64,
         }
@@ -31,7 +33,7 @@ fn circle_poly(center: Pt, diameter: i64, max_cord_error:i64) -> Vec<Pt> {
     .collect()
 }
 
-fn segment_rectangle(start: Pt, end: Pt, stroke_width: i64) -> Option<Vec<Pt>> {
+fn segment_rectangle(start: Position, end: Position, stroke_width: i64) -> Option<Vec<Position>> {
     let delta_x = (end.x - start.x) as f64;
     let delta_y = (end.y - start.y) as f64;
     
@@ -45,7 +47,7 @@ fn segment_rectangle(start: Pt, end: Pt, stroke_width: i64) -> Option<Vec<Pt>> {
     let normal_x = -delta_y / segment_length * half_width;
     let normal_y = delta_x / segment_length * half_width;
 
-    let offset_point = |point: Pt, side: f64| Pt {
+    let offset_point = |point: Position, side: f64| Position {
         x: point.x + (normal_x * side).round() as i64,
         y: point.y + (normal_y * side).round() as i64,
     };
@@ -58,7 +60,7 @@ fn segment_rectangle(start: Pt, end: Pt, stroke_width: i64) -> Option<Vec<Pt>> {
     ])
 }
 
-fn stroke_to_poly(path: &[Pt],stroke_width: i64, max_cord_error: i64) -> Vec<Vec<Pt>> {
+fn stroke_to_poly(path: &[Position],stroke_width: i64, max_cord_error: i64) -> Vec<Vec<Position>> {
 
     let mut polygons = Vec::new();
 
@@ -73,7 +75,7 @@ fn stroke_to_poly(path: &[Pt],stroke_width: i64, max_cord_error: i64) -> Vec<Vec
     polygons
 }
 
-fn twice_signed_area(polygon: &[Pt]) -> i128 {
+fn twice_signed_area(polygon: &[Position]) -> i128 {
     let mut area_sum = 0i128;
     for i in 0..polygon.len() {
         let current = polygon[i];
@@ -83,7 +85,7 @@ fn twice_signed_area(polygon: &[Pt]) -> i128 {
     area_sum
 }
 
-fn ensure_counter_clockwise(polygon: &mut Vec<Pt>) {
+fn ensure_counter_clockwise(polygon: &mut Vec<Position>) {
     if twice_signed_area(polygon) < 0 {
         polygon.reverse();
     }

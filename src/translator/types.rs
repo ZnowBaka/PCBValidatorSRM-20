@@ -16,7 +16,7 @@ pub struct Item {
     pub shape: Shape,
 }
 
-struct CopperIsland {
-    outer_boundary: Vec<Pt>,
-    holes: Vec<Vec<Pt>>,
+pub struct CopperIsland {
+    pub outer_boundary: Vec<Position>,
+    pub holes: Vec<Vec<Position>>,
 }

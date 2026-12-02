@@ -8,6 +8,7 @@ use crate::translator::interpret;
 use crate::board::layer::LoadedLayer;
 use crate::board::loader::{self, LoadReport, grb_parse};
 use crate::tools::bit::Bit;
+use crate::translator::copper;
 
 #[derive(PartialEq, Clone, Copy)]
 pub(crate) enum ViewMode {
@@ -105,9 +106,9 @@ impl PcbApp {
             bit.name, bit.feedrate_mm_s, bit.depth_per_pass_mm
         ));
         
-        let mut docs = grb_parse(self.path_text).unwrap();
+        let docs = grb_parse(self.path_text.clone()).unwrap();
         let items = interpret::interpret(&docs[2]);
-        let islands = copper::build_copper(&items, 5_000);
+        let islands = copper::build_copper(&items.unwrap(), 5_000);
         println!("{:?}", islands.len());
 
         self.view_mode = ViewMode::Toolpath;

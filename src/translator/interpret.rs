@@ -4,7 +4,7 @@ use gerber_types::{
     FunctionCode, GCode, InterpolationMode, Operation, Polarity,
 };
 use std::collections::HashMap;
-use crate::types::*;
+use crate::translator::types::*;
 
 #[derive(Clone, Copy)]
 enum Mode {
@@ -66,7 +66,7 @@ impl State {
                 center.y += coord(j)
             }
         }
-        current
+        center
     }
 
     fn flush_contour(&mut self) {

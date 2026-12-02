@@ -1,17 +1,17 @@
 use i_overlay::core::{ fill_rule::FillRule, overlay_rule::OverlayRule };
 use i_overlay::float::single::SingleFloatOverlay;
-use crate::polygon::item_to_polygons;
-use crate::types::*;
+use crate::translator::polygon::item_to_polygons;
+use crate::translator::types::*;
 
 
-type Ring = Vec<f64, 2>;
+type Ring = Vec<[f64; 2]>;
 type PolygonWithHoles = Vec<Ring>;
 type PolygonSet = Vec<PolygonWithHoles>;
 
-fn polygons_to_rings(polygons: &[Vec<Pt>]) -> Vec<Ring> {
+fn polygons_to_rings(polygons: &[Vec<Position>]) -> Vec<Ring> {
     polygons
         .iter()
-        .map(|polygon| polygon.iter().map(|p| [p.x as f64, p.y as f74]).collect())
+        .map(|polygon| polygon.iter().map(|p| [p.x as f64, p.y as f64]).collect())
         .collect()
 }
 fn apply_bool(
@@ -22,11 +22,11 @@ fn apply_bool(
     current_copper.overlay(&operand_rings.to_vec(), rule, FillRule::NonZero)
 }
 
-fn build_copper(items: &[Item], max_chord_error: i64) -> Vec<CopperIsland> {
+pub fn build_copper(items: &[Item], max_chord_error: i64) -> Vec<CopperIsland> {
     let mut copper: PolygonSet = Vec::new();
 
     for same_polarity_run in items.chunk_by(|a,b| a.dark == b.dark) {
-        let run_polygons: Vec<Vec<Pt>> = same_polarity_run
+        let run_polygons: Vec<Vec<Position>> = same_polarity_run
             .iter()
             .flat_map(|item| item_to_polygons(item, max_chord_error))
             .collect();

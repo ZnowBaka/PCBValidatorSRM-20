@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::io::{BufReader, Cursor};
 use std::path::Path;
 use anyhow::anyhow;
@@ -202,14 +203,15 @@ pub fn grb_parse(zip_path: String) -> anyhow::Result<Vec<GerberDoc>> {
     ];
 
     let _some_input = String::from(zip_path);
-    let mut gerber_files = vec::new();
+    let mut gerber_files = HashMap::new();
+    let mut docs = Vec::new();
     read_zip(&_some_input, &file_names, |name, bytes|{
-        gerber_files.push((name, bytes));
+        gerber_files.insert(name, bytes);
     })?;
 
     for (name, bytes) in &gerber_files {
         let reader = BufReader::new(bytes.as_slice());
-        let doc = parse(reader)
+        let doc = gerber_parser::parse(reader)
             .map_err(|(_partial_doc, e)| anyhow!("failed to parse: {name} : {:?}", e))?;
 
         docs.push(doc);
