@@ -202,8 +202,10 @@ pub fn grb_parse(zip_path: String) -> anyhow::Result<Vec<GerberDoc>> {
     ];
 
     let _some_input = String::from(zip_path);
-    let gerber_files = read_zip(&_some_input, &file_names)?;
-    let mut docs = Vec::new();
+    let mut gerber_files = vec::new();
+    read_zip(&_some_input, &file_names, |name, bytes|{
+        gerber_files.push((name, bytes));
+    })?;
 
     for (name, bytes) in &gerber_files {
         let reader = BufReader::new(bytes.as_slice());
