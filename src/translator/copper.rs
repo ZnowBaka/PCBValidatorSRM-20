@@ -4,7 +4,7 @@ use crate::polygon::item_to_polygons;
 use crate::types::*;
 
 
-type Ring = Vec<f64; 2>;
+type Ring = Vec<f64, 2>;
 type PolygonWithHoles = Vec<Ring>;
 type PolygonSet = Vec<PolygonWithHoles>;
 
@@ -22,7 +22,7 @@ fn apply_bool(
     current_copper.overlay(&operand_rings.to_vec(), rule, FillRule::NonZero)
 }
 
-fn build_copper(items: &I[Item], max_chord_error: i64) -> Vec<CopperIsland> {
+fn build_copper(items: &[Item], max_chord_error: i64) -> Vec<CopperIsland> {
     let mut copper: PolygonSet = Vec::new();
 
     for same_polarity_run in items.chunk_by(|a,b| a.dark == b.dark) {

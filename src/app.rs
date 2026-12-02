@@ -4,7 +4,7 @@ use eframe::egui;
 use egui_file_dialog::FileDialog;
 use gerber_viewer::{GerberTransform, RenderConfiguration, UiState, ViewState};
 
-use crate::translator::interpret::interpret;
+use crate::translator::interpret;
 use crate::board::layer::LoadedLayer;
 use crate::board::loader::{self, LoadReport, grb_parse};
 use crate::tools::bit::Bit;
@@ -105,8 +105,8 @@ impl PcbApp {
             bit.name, bit.feedrate_mm_s, bit.depth_per_pass_mm
         ));
         
-        let mut docs = loader::grb_parse(self.path_text);
-        let items = interpret::interpret(&docs[2]?);
+        let mut docs = grb_parse(self.path_text).unwrap();
+        let items = interpret::interpret(&docs[2]);
         let islands = copper::build_copper(&items, 5_000);
         println!("{:?}", islands.len());
 

@@ -3897,6 +3897,7 @@ dependencies = [
  "eframe",
  "egui",
  "egui-file-dialog",
+ "gerber_parser",
  "gerber_viewer",
  "i_overlay",
  "zip",

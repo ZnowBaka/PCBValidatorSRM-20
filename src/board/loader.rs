@@ -3,6 +3,7 @@ use std::path::Path;
 use anyhow::anyhow;
 use gerber_viewer::GerberLayer;
 use gerber_viewer::gerber_types::{Command, ExtendedCode, Unit};
+use gerber_parser::GerberDoc;
 
 use crate::board::layer::{LoadedLayer, style_for};
 use crate::board::zip_reader::read_zip;
