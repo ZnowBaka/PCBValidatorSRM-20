@@ -1,6 +1,6 @@
 use std::io::{BufReader, Cursor};
 use std::path::Path;
-
+use anyhow::anyhow;
 use gerber_viewer::GerberLayer;
 use gerber_viewer::gerber_types::{Command, ExtendedCode, Unit};
 
@@ -190,6 +190,28 @@ pub fn parse_layer(name: &str, bytes: Vec<u8>) -> Result<LoadedLayer, String> {
         color,
         repaired,
     })
+}
+
+pub fn grb_parse(zip_path: String) -> anyhow::Result<Vec<GerberDoc>> {
+    let file_names: Vec<&str> = vec![
+        "copper_top.gbr",
+        "soldermask_top.gbr",
+        "silkscreen_top.gbr",
+        "profile.gbr",
+    ];
+
+    let _some_input = String::from(zip_path);
+    let gerber_files = read_zip(&_some_input, &file_names)?;
+    let mut docs = Vec::new();
+
+    for (name, bytes) in &gerber_files {
+        let reader = BufReader::new(bytes.as_slice());
+        let doc = parse(reader)
+            .map_err(|(_partial_doc, e)| anyhow!("failed to parse: {name} : {:?}", e))?;
+
+        docs.push(doc);
+    }
+    Ok(docs)
 }
 
 #[cfg(test)]

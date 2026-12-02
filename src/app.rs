@@ -4,8 +4,9 @@ use eframe::egui;
 use egui_file_dialog::FileDialog;
 use gerber_viewer::{GerberTransform, RenderConfiguration, UiState, ViewState};
 
+use crate::translator::interpret::interpret;
 use crate::board::layer::LoadedLayer;
-use crate::board::loader::{self, LoadReport};
+use crate::board::loader::{self, LoadReport, grb_parse};
 use crate::tools::bit::Bit;
 
 #[derive(PartialEq, Clone, Copy)]
@@ -103,8 +104,14 @@ impl PcbApp {
             "Generate: bit '{}', {:.2} mm/s, {:.3} mm/pass",
             bit.name, bit.feedrate_mm_s, bit.depth_per_pass_mm
         ));
-        // TODO: run toolpath generation (ideally on a background thread)
+        
+        let mut docs = loader::grb_parse(self.path_text);
+        let items = interpret::interpret(&docs[2]?);
+        let islands = copper::build_copper(&items, 5_000);
+        println!("{:?}", islands.len());
+
         self.view_mode = ViewMode::Toolpath;
+
     }
 }
 
