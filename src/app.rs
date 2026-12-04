@@ -83,6 +83,10 @@ impl PcbApp {
         }
     }
 
+    fn show_svg(&mut self, svgBytes: Vec<u8>){
+        return svgBytes;
+    }
+
     fn load_single(&mut self, name: &str, bytes: Vec<u8>) {
         self.apply_load_report(loader::load_single(name, bytes));
     }

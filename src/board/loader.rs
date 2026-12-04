@@ -8,6 +8,8 @@ use std::path::Path;
 
 use crate::board::layer::{LoadedLayer, style_for};
 use crate::board::zip_reader::read_zip;
+use crate::translator::interpret::interpret;
+use crate::board::svg_maker::layers_to_svg;
 
 const ZIP_PATTERNS: &[&str] = &[
     ".gbr", ".gtl", ".gbl", ".gts", ".gbs", ".gto", ".gbo", ".gm1", ".gko", ".gml",
@@ -15,7 +17,7 @@ const ZIP_PATTERNS: &[&str] = &[
 
 #[derive(Default)]
 pub struct LoadReport {
-    pub layers: Vec<LoadedLayer>,
+    pub layers: Vec<String>,
     pub messages: Vec<String>,
 }
 
@@ -43,7 +45,18 @@ pub fn load_path(path: &Path) -> Result<LoadReport, String> {
         .extension()
         .is_some_and(|extension| extension.eq_ignore_ascii_case("zip"))
     {
-        return load_zip(path);
+        load_zip(path);
+        let mut items = Vec::new();
+        for doc in LoadReport::layers {
+            items.push(interpret(&doc)?);
+        }
+        let svgBites = layers_to_svg(&[
+           ("#b87333", items[1].as_slice()),
+        ("#b87333", items[2].as_slice()),
+        ("#0066cc", items[0].as_slice()),
+        ("#0066cc", items[3].as_slice()),
+        ]).as_bytes;
+        return svgBites
     }
 
     let bytes =
@@ -71,14 +84,14 @@ pub fn load_zip(path: &Path) -> Result<LoadReport, String> {
             return;
         }
 
-        match parse_layer(&name, bytes) {
-            Ok(layer) => {
-                if layer.repaired {
+        match grb_parse(path_str) {
+            Ok(docs) => {
+                if report.layer.repaired {
                     report
                         .messages
                         .push(format!("{name}: loaded after repairing line breaks"));
                 }
-                report.layers.push(layer);
+                report.layers.push(docs);
             }
             Err(error) => report.messages.push(format!("{name}: skipped ({error})")),
         }
@@ -157,7 +170,7 @@ fn try_parse(bytes: &[u8]) -> (GerberLayer, Unit, usize, Option<String>) {
         .unwrap_or(Unit::Millimeters);
 
     (GerberLayer::new(commands), unit, n_commands, parse_err)
-}
+} 
 
 /// Parse a Gerber file into a drawable layer.
 pub fn parse_layer(name: &str, bytes: Vec<u8>) -> Result<LoadedLayer, String> {

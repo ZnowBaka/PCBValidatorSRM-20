@@ -19,7 +19,7 @@ pub(super) fn show(app: &mut PcbApp, root: &mut egui::Ui) {
 
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let button = egui::Button::new(egui::RichText::new("Generate").size(28.0).strong());
-                if ui.add_sized([200.0, 52.0], button).clicked() {
+                if ui.add_sized([230.0, 52.0], button).clicked() {
                     app.generate();
                 }
             });

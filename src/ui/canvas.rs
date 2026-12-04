@@ -11,19 +11,7 @@ pub(super) fn show(app: &mut PcbApp, root: &mut egui::Ui) {
 
         let fit_key = response.hovered() && ui.input(|input| input.key_pressed(egui::Key::F));
         if app.fit_requested || response.double_clicked() || fit_key {
-            let mut total: Option<BoundingBox> = None;
-            for layer in app.layers.iter().filter(|layer| layer.visible) {
-                if let Some(bounds) = layer.layer.try_bounding_box() {
-                    let bounds = bounds.apply_transform(&app.transform);
-                    match &mut total {
-                        Some(total) => total.expand(&bounds),
-                        None => total = Some(bounds),
-                    }
-                }
-            }
-            if let Some(bounds) = total {
-                app.view.fit_view(rect, &bounds, 1.0);
-            }
+            egui::Image::from_bytes(app.show_svg);
             app.fit_requested = false;
         }
 
