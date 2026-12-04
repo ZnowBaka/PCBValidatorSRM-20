@@ -1,7 +1,6 @@
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, Sense, Stroke, Vec2};
-use gerber_viewer::{BoundingBox, GerberRenderer};
 
-use crate::app::{PcbApp, ViewMode};
+use crate::app::{PcbApp};
 use crate::board::layer::unit_label;
 
 pub(super) fn show(app: &mut PcbApp, root: &mut egui::Ui) {
@@ -11,35 +10,16 @@ pub(super) fn show(app: &mut PcbApp, root: &mut egui::Ui) {
 
         let fit_key = response.hovered() && ui.input(|input| input.key_pressed(egui::Key::F));
         if app.fit_requested || response.double_clicked() || fit_key {
-            egui::Image::from_bytes(app.show_svg);
             app.fit_requested = false;
         }
 
-        app.ui_state.update(ui, &rect, &response, &mut app.view);
 
-        let origin = app.ui_state.origin_screen_pos;
-        let axis = Stroke::new(1.0, Color32::from_gray(90));
-        painter.line_segment(
-            [
-                Pos2::new(rect.left(), origin.y),
-                Pos2::new(rect.right(), origin.y),
-            ],
-            axis,
-        );
-        painter.line_segment(
-            [
-                Pos2::new(origin.x, rect.top()),
-                Pos2::new(origin.x, rect.bottom()),
-            ],
-            axis,
-        );
-
-        let unit = app
-            .layers
-            .iter()
-            .find(|layer| layer.visible)
-            .map(|layer| unit_label(layer.unit))
-            .unwrap_or("mm");
+          //let unit = app
+           // .layers
+            //.iter()
+            //.find(|layer| layer.visible)
+            //.map(|layer| unit_label(layer.unit))
+            //.unwrap_or("mm");
 
         if app.layers.is_empty() {
             painter.text(
@@ -50,35 +30,7 @@ pub(super) fn show(app: &mut PcbApp, root: &mut egui::Ui) {
                 ui.visuals().weak_text_color(),
             );
         } else {
-            for layer in app.layers.iter().filter(|layer| layer.visible) {
-                let color = match app.view_mode {
-                    ViewMode::Gerber => layer.color,
-                    ViewMode::Toolpath => Color32::from_gray(70),
-                };
-                GerberRenderer::new(&app.render_config, app.view, &app.transform, &layer.layer)
-                    .paint_layer(&painter, color);
-            }
-            if app.view_mode == ViewMode::Toolpath {
-                painter.text(
-                    rect.center_top() + Vec2::new(0.0, 12.0),
-                    Align2::CENTER_TOP,
-                    "Toolpath generation not implemented yet",
-                    FontId::proportional(14.0),
-                    ui.visuals().weak_text_color(),
-                );
-            }
-        }
+       }
 
-        if response.hovered() {
-            if let Some(position) = app.ui_state.cursor_gerber_coords {
-                painter.text(
-                    rect.left_bottom() + Vec2::new(8.0, -8.0),
-                    Align2::LEFT_BOTTOM,
-                    format!("x {:9.3} {unit}   y {:9.3} {unit}", position.x, position.y),
-                    FontId::monospace(12.0),
-                    ui.visuals().text_color(),
-                );
-            }
-        }
     });
 }

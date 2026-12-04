@@ -4,12 +4,13 @@ pub struct Position {
     pub y: i64,
 }
 
+#[derive(Clone)]
 pub enum Shape {
     Polygon(Vec<Position>),
     Stroke { path: Vec<Position>, width: i64 },
     Disk { center: Position, diameter: i64 },
 }
-
+#[derive(Clone)]
 pub struct Item {
     pub dark: bool,
     pub shape: Shape,

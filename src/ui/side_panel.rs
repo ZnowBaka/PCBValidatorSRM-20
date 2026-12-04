@@ -112,9 +112,9 @@ pub(super) fn show(app: &mut PcbApp, root: &mut egui::Ui) {
                     .show(ui, |ui| {
                         for layer in &mut app.layers {
                             ui.horizontal(|ui| {
-                                ui.checkbox(&mut layer.visible, "");
-                                ui.color_edit_button_srgba(&mut layer.color);
-                                ui.label(&layer.name);
+                                //ui.checkbox(&mut layer.visible, "");
+                                //ui.color_edit_button_srgba(&mut layer.color);
+                                //ui.label(&layer.name);
                             });
                         }
                     });

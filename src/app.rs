@@ -1,14 +1,14 @@
-use std::path::Path;
 
 use eframe::egui;
 use egui_file_dialog::FileDialog;
-use gerber_viewer::{GerberTransform, RenderConfiguration, UiState, ViewState};
+use gerber_parser::GerberDoc;
 
 use crate::board::layer::LoadedLayer;
-use crate::board::loader::{self, LoadReport, grb_parse};
+use crate::board::loader::{grb_parse};
 use crate::tools::bit::Bit;
 use crate::translator::copper;
 use crate::translator::interpret;
+use crate::translator::types::*;
 
 #[derive(PartialEq, Clone, Copy)]
 pub(crate) enum ViewMode {
@@ -23,13 +23,10 @@ pub struct PcbApp {
     pub(crate) selected_bit: usize,
     pub(crate) view_mode: ViewMode,
     pub(crate) log: Vec<String>,
-    pub(crate) layers: Vec<LoadedLayer>,
-    pub(crate) view: ViewState,
-    pub(crate) ui_state: UiState,
-    pub(crate) transform: GerberTransform,
-    pub(crate) render_config: RenderConfiguration,
+    pub(crate) layers: Vec<Shape>,
     pub(crate) fit_requested: bool,
     pub(crate) file_dialog: FileDialog,
+    pub(crate) file_docs: Vec<GerberDoc>,
 }
 
 impl Default for PcbApp {
@@ -42,10 +39,6 @@ impl Default for PcbApp {
             view_mode: ViewMode::Gerber,
             log: vec!["Ready. Drop a Gerber file on the window.".into()],
             layers: Vec::new(),
-            view: ViewState::default(),
-            ui_state: UiState::default(),
-            transform: GerberTransform::default(),
-            render_config: RenderConfiguration::default(),
             fit_requested: false,
             file_dialog: FileDialog::new().add_file_filter_extensions(
                 "Gerber and ZIP files",
@@ -53,6 +46,8 @@ impl Default for PcbApp {
                     "gbr", "gtl", "gbl", "gts", "gbs", "gto", "gbo", "gm1", "gko", "gml", "zip",
                 ],
             ),
+            file_docs: Vec::new(),
+
         }
     }
 }
@@ -64,43 +59,22 @@ impl PcbApp {
             let path = file.path();
             if path.is_file() {
                 self.path_text = path.display().to_string();
-                self.load_path(path);
+                self.file_docs = grb_parse(self.path_text.clone()).unwrap();
             } else {
-                match file.bytes() {
-                    Ok(bytes) => self.load_single("dropped file", bytes),
-                    Err(error) => self
-                        .log
-                        .push(format!("Could not read dropped file: {error}")),
-                }
+            self.log.push(format!("some shit gone wrong"));
             }
-        }
-    }
-
-    pub(crate) fn load_path(&mut self, path: &Path) {
-        match loader::load_path(path) {
-            Ok(report) => self.apply_load_report(report),
-            Err(error) => self.log.push(error),
-        }
-    }
-
-    fn show_svg(&mut self, svgBytes: Vec<u8>){
-        return svgBytes;
-    }
-
-    fn load_single(&mut self, name: &str, bytes: Vec<u8>) {
-        self.apply_load_report(loader::load_single(name, bytes));
-    }
-
-    fn apply_load_report(&mut self, report: LoadReport) {
-        self.log.extend(report.messages);
-        if !report.layers.is_empty() {
-            self.layers = report.layers;
-            self.fit_requested = true;
         }
     }
 
     pub(crate) fn open_file_browser(&mut self) {
         self.file_dialog.pick_file();
+    }
+
+    fn shapes_to_draw(&mut self) {
+        for doc in &self.file_docs {
+            let item = interpret::interpret(&doc).unwrap();
+            self.layers.push(item[1].shape.clone())
+        }
     }
 
     pub(crate) fn generate(&mut self) {
@@ -136,7 +110,6 @@ impl eframe::App for PcbApp {
         self.file_dialog.update(ui.ctx());
         if let Some(path) = self.file_dialog.take_picked() {
             self.path_text = path.display().to_string();
-            self.load_path(&path);
         }
     }
 }

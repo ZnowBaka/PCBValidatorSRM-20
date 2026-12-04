@@ -1,10 +1,14 @@
 use eframe::egui::Color32;
-use gerber_viewer::GerberLayer;
-use gerber_viewer::gerber_types::Unit;
+
+#[derive(Clone, Copy)]
+pub enum Unit {
+    Millimeters,
+    Inches,
+}
 
 pub struct LoadedLayer {
     pub name: String,
-    pub layer: GerberLayer,
+    pub layer: Vec<u8>,
     /// Coordinates in the layer are in this unit (gerber_viewer does not convert).
     pub unit: Unit,
     pub visible: bool,
