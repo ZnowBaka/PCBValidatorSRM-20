@@ -13,7 +13,6 @@ pub(super) fn show(app: &mut PcbApp, root: &mut egui::Ui) {
             app.fit_requested = false;
         }
 
-
           //let unit = app
            // .layers
             //.iter()
@@ -30,6 +29,7 @@ pub(super) fn show(app: &mut PcbApp, root: &mut egui::Ui) {
                 ui.visuals().weak_text_color(),
             );
         } else {
+            
        }
 
     });
