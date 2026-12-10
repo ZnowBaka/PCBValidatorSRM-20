@@ -1,12 +1,14 @@
-use std::path::Path;
-
-use eframe::egui;
+use eframe::egui::{Color32};
 use egui_file_dialog::FileDialog;
-use gerber_viewer::{GerberTransform, RenderConfiguration, UiState, ViewState};
+use gerber_parser::GerberDoc;
 
-use crate::board::layer::LoadedLayer;
-use crate::board::loader::{self, LoadReport};
+use crate::board::{
+    layer::{LayerKind, LoadedLayer, guess_layer_kind},
+    loader::grb_parse,
+};
 use crate::tools::bit::Bit;
+use crate::translator::{copper, geometry::islands_to_rings, interpret, types::*};
+use crate::ui::canvas::camera::Camera;
 
 #[derive(PartialEq, Clone, Copy)]
 pub(crate) enum ViewMode {
@@ -15,6 +17,7 @@ pub(crate) enum ViewMode {
 }
 
 pub struct PcbApp {
+    pub(crate) camera: Camera,
     pub(crate) path_text: String,
     pub(crate) expert_mode: bool,
     pub(crate) bits: Vec<Bit>,
@@ -22,17 +25,15 @@ pub struct PcbApp {
     pub(crate) view_mode: ViewMode,
     pub(crate) log: Vec<String>,
     pub(crate) layers: Vec<LoadedLayer>,
-    pub(crate) view: ViewState,
-    pub(crate) ui_state: UiState,
-    pub(crate) transform: GerberTransform,
-    pub(crate) render_config: RenderConfiguration,
     pub(crate) fit_requested: bool,
     pub(crate) file_dialog: FileDialog,
+    pub(crate) file_docs: Vec<(String, GerberDoc)>,
 }
 
 impl Default for PcbApp {
     fn default() -> Self {
         Self {
+            camera: Camera::default(),
             path_text: String::new(),
             expert_mode: false,
             bits: vec![Bit::new("V-bit 30°", 0.1), Bit::new("End mill 0.8", 0.8)],
@@ -40,10 +41,6 @@ impl Default for PcbApp {
             view_mode: ViewMode::Gerber,
             log: vec!["Ready. Drop a Gerber file on the window.".into()],
             layers: Vec::new(),
-            view: ViewState::default(),
-            ui_state: UiState::default(),
-            transform: GerberTransform::default(),
-            render_config: RenderConfiguration::default(),
             fit_requested: false,
             file_dialog: FileDialog::new().add_file_filter_extensions(
                 "Gerber and ZIP files",
@@ -51,6 +48,7 @@ impl Default for PcbApp {
                     "gbr", "gtl", "gbl", "gts", "gbs", "gto", "gbo", "gm1", "gko", "gml", "zip",
                 ],
             ),
+            file_docs: Vec::new(),
         }
     }
 }
@@ -62,52 +60,95 @@ impl PcbApp {
             let path = file.path();
             if path.is_file() {
                 self.path_text = path.display().to_string();
-                self.load_path(path);
+                self.file_docs = grb_parse(self.path_text.clone()).unwrap();
             } else {
-                match file.bytes() {
-                    Ok(bytes) => self.load_single("dropped file", bytes),
-                    Err(error) => self
-                        .log
-                        .push(format!("Could not read dropped file: {error}")),
-                }
+                self.log.push(format!("some shit gone wrong"));
             }
-        }
-    }
-
-    pub(crate) fn load_path(&mut self, path: &Path) {
-        match loader::load_path(path) {
-            Ok(report) => self.apply_load_report(report),
-            Err(error) => self.log.push(error),
-        }
-    }
-
-    fn load_single(&mut self, name: &str, bytes: Vec<u8>) {
-        self.apply_load_report(loader::load_single(name, bytes));
-    }
-
-    fn apply_load_report(&mut self, report: LoadReport) {
-        self.log.extend(report.messages);
-        if !report.layers.is_empty() {
-            self.layers = report.layers;
-            self.fit_requested = true;
         }
     }
 
     pub(crate) fn open_file_browser(&mut self) {
         self.file_dialog.pick_file();
     }
+    fn load_layers(&mut self) {
+        self.layers.clear();
+        let mut origin = Position {
+            x: i64::MAX,
+            y: i64::MAX,
+        };
+        let mut built: Vec<(String, LayerKind, Vec<CopperIsland>)> = Vec::new();
 
+        for (name, doc) in &self.file_docs {
+            let Some(kind) = guess_layer_kind(name) else {
+                self.log
+                    .push(format!("{name}: unknown layer type, skipped"));
+                continue;
+            };
+            let items = match interpret::interpret(doc) {
+                Ok(items) => items,
+                Err(error) => {
+                    self.log.push(format!("{name}: {error}"));
+                    continue;
+                }
+            };
+            let islands = copper::build_copper(&items, 5_000);
+            for island in &islands {
+                for p in &island.outer_boundary {
+                    origin.x = origin.x.min(p.x);
+                    origin.y = origin.y.min(p.y);
+                }
+            }
+            built.push((name.clone(), kind, islands));
+        }
+
+        for (name, kind, islands) in built {
+            let board = islands_to_rings(&islands, origin);
+            self.layers.push(LoadedLayer {
+                name,
+                kind,
+                islands,
+                board,
+                visible: matches!(kind, LayerKind::Copper | LayerKind::Outline),
+                color: match kind {
+                    LayerKind::Copper => Color32::from_rgb(200, 150, 50),
+                    LayerKind::Outline => Color32::from_rgb(230, 220, 90),
+                    LayerKind::Silkscreen => Color32::from_gray(200),
+                    LayerKind::Mask => Color32::from_rgb(60, 140, 80),
+                },
+            });
+        }
+        self.fit_requested = true;
+    }
+fn load_from_path(&mut self, path: String) {
+    self.path_text = path.clone();
+    match grb_parse(path) {
+        Ok(docs) => {
+            self.file_docs = docs;
+            self.load_layers();
+        }
+        Err(error) => self.log.push(format!("Load failed: {error}")),
+    }
+}
     pub(crate) fn generate(&mut self) {
-        let bit = &self.bits[self.selected_bit];
+        let (name, feedrate, depth) = {
+            let bit = &self.bits[self.selected_bit];
+            (bit.name.clone(), bit.feedrate_mm_s, bit.depth_per_pass_mm)
+        };
         self.log.push(format!(
-            "Generate: bit '{}', {:.2} mm/s, {:.3} mm/pass",
-            bit.name, bit.feedrate_mm_s, bit.depth_per_pass_mm
+            "Generate: bit '{name}', {feedrate:.2} mm/s, {depth:.3} mm/pass"
         ));
-        // TODO: run toolpath generation (ideally on a background thread)
+
+        let copper_islands: usize = self
+            .layers
+            .iter()
+            .filter(|layer| layer.kind == LayerKind::Copper)
+            .map(|layer| layer.islands.len())
+            .sum();
+        self.log.push(format!("{copper_islands} copper islands"));
+
         self.view_mode = ViewMode::Toolpath;
     }
 }
-
 impl eframe::App for PcbApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.handle_dropped_files(ui);
@@ -115,8 +156,7 @@ impl eframe::App for PcbApp {
 
         self.file_dialog.update(ui.ctx());
         if let Some(path) = self.file_dialog.take_picked() {
-            self.path_text = path.display().to_string();
-            self.load_path(&path);
+            self.load_from_path(path.display().to_string()); // was: only set path_text
         }
     }
 }

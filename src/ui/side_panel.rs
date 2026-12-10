@@ -9,6 +9,7 @@ pub(super) fn show(app: &mut PcbApp, root: &mut egui::Ui) {
     egui::Panel::right("right_panel")
         .resizable(false)
         .show(root, |ui| {
+            ui.add_space(6.0);
             ui.set_width(230.0);
             boxed(ui).show(ui, |ui| {
                 ui.set_width(ui.available_width());
@@ -111,9 +112,9 @@ pub(super) fn show(app: &mut PcbApp, root: &mut egui::Ui) {
                     .show(ui, |ui| {
                         for layer in &mut app.layers {
                             ui.horizontal(|ui| {
-                                ui.checkbox(&mut layer.visible, "");
-                                ui.color_edit_button_srgba(&mut layer.color);
-                                ui.label(&layer.name);
+                                //ui.checkbox(&mut layer.visible, "");
+                                //ui.color_edit_button_srgba(&mut layer.color);
+                                //ui.label(&layer.name);
                             });
                         }
                     });

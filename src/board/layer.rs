@@ -1,33 +1,47 @@
+use crate::translator::{geometry::BoardRings, types::*};
 use eframe::egui::Color32;
-use gerber_viewer::GerberLayer;
-use gerber_viewer::gerber_types::Unit;
+
+#[derive(Clone, Copy)]
+pub enum Unit {
+    Millimeters,
+    Inches,
+}
 
 pub struct LoadedLayer {
     pub name: String,
-    pub layer: GerberLayer,
-    /// Coordinates in the layer are in this unit (gerber_viewer does not convert).
-    pub unit: Unit,
+    pub kind: LayerKind, // Copper, Outline, Silkscreen, Mask
+    pub islands: Vec<CopperIsland>,
+    //pub geometry: LayerGeometry,
+    pub board: Option<BoardRings>,
     pub visible: bool,
     pub color: Color32,
-    /// True when line breaks had to be restored for the parser.
-    pub repaired: bool,
 }
-
-/// Guess a colour and default visibility from the file name (KiCad / Protel naming).
-pub fn style_for(name: &str) -> (Color32, bool) {
-    let n = name.to_ascii_lowercase();
-    let has = |keys: &[&str]| keys.iter().any(|key| n.contains(key));
-    if has(&["edge_cuts", ".gm1", ".gko", ".gml", "outline", "profile"]) {
-        (Color32::from_rgb(230, 220, 90), true)
-    } else if has(&["silk", "mask", "paste", ".gto", ".gbo", ".gts", ".gbs"]) {
-        (Color32::from_gray(150), false)
-    } else if has(&["b_cu", ".gbl", "bottom"]) {
-        (Color32::from_rgb(80, 140, 230), false)
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum LayerKind {
+    Copper,
+    Outline,
+    Silkscreen,
+    Mask,
+}
+pub fn guess_layer_kind(file_name: &str) -> Option<LayerKind> {
+    let name = file_name.to_lowercase();
+    if name.contains("copper") || name.ends_with(".gtl") || name.ends_with(".gbl") {
+        Some(LayerKind::Copper)
+    } else if name.contains("profile")
+        || name.contains("edge_cuts")
+        || name.ends_with(".gko")
+        || name.ends_with(".gm1")
+        || name.ends_with(".gml")
+    {
+        Some(LayerKind::Outline)
+    } else if name.contains("silkscreen") || name.ends_with(".gto") || name.ends_with(".gbo") {
+        Some(LayerKind::Silkscreen)
+    } else if name.contains("soldermask") || name.ends_with(".gts") || name.ends_with(".gbs") {
+        Some(LayerKind::Mask)
     } else {
-        (Color32::from_rgb(200, 150, 50), true)
+        None
     }
 }
-
 pub fn unit_label(unit: Unit) -> &'static str {
     match unit {
         Unit::Millimeters => "mm",

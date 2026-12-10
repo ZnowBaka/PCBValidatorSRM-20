@@ -1,29 +1,10 @@
-use anyhow::anyhow;
-use gerber_parser::{GerberDoc, parse};
+use crate::translator::types::*;
+use gerber_parser::GerberDoc;
 use gerber_types::{
     Aperture, Command, CoordinateNumber, CoordinateOffset, Coordinates, DCode, ExtendedCode,
     FunctionCode, GCode, InterpolationMode, Operation, Polarity,
 };
-use std::{collections::HashMap, io::BufReader};
-
-use crate::zip_reader::read_zip;
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Position {
-    pub x: i64,
-    pub y: i64,
-}
-
-pub enum Shape {
-    Polygon(Vec<Position>),
-    Stroke { path: Vec<Position>, width: i64 },
-    Disk { center: Position, diameter: i64 },
-}
-
-pub struct Item {
-    pub dark: bool,
-    pub shape: Shape,
-}
+use std::collections::HashMap;
 
 #[derive(Clone, Copy)]
 enum Mode {
@@ -75,16 +56,17 @@ impl State {
     }
 
     fn center(&self, offset: &Option<CoordinateOffset>) -> Position {
-        let mut current = self.current;
+        let mut center = self.current;
+
         if let Some(offset) = offset {
             if let Some(i) = &offset.x {
-                current.x = coord(i)
+                center.x += coord(i)
             }
             if let Some(j) = &offset.y {
-                current.y = coord(j)
+                center.y += coord(j)
             }
         }
-        current
+        center
     }
 
     fn flush_contour(&mut self) {
@@ -204,8 +186,7 @@ pub fn interpret(doc: &GerberDoc) -> Result<Vec<Item>, String> {
                             diameter,
                         },
                     });
-                }
-                /*_ => {}*/
+                } /*_ => {}*/
             },
             Command::FunctionCode(FunctionCode::MCode(_)) => state.flush_stroke(), // end of file
             _ => {}
