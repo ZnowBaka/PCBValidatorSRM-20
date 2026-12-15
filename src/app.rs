@@ -1,4 +1,5 @@
-use eframe::egui::{Color32};
+use eframe::egui;
+use eframe::egui::Color32;
 use egui_file_dialog::FileDialog;
 use gerber_parser::GerberDoc;
 
@@ -6,8 +7,14 @@ use crate::board::{
     layer::{LayerKind, LoadedLayer, guess_layer_kind},
     loader::grb_parse,
 };
-use crate::tools::bit::Bit;
-use crate::translator::{copper, geometry::islands_to_rings, interpret, types::*};
+use crate::paths::isolation::{self, IsolationParams};
+use crate::tools::bit::*;
+use crate::translator::{
+    copper,
+    geometry::{islands_to_rings, loops_to_mm},
+    interpret,
+    types::*,
+};
 use crate::ui::canvas::camera::Camera;
 
 #[derive(PartialEq, Clone, Copy)]
@@ -17,6 +24,7 @@ pub(crate) enum ViewMode {
 }
 
 pub struct PcbApp {
+    pub(crate) origin: Position,
     pub(crate) camera: Camera,
     pub(crate) path_text: String,
     pub(crate) expert_mode: bool,
@@ -25,6 +33,7 @@ pub struct PcbApp {
     pub(crate) view_mode: ViewMode,
     pub(crate) log: Vec<String>,
     pub(crate) layers: Vec<LoadedLayer>,
+    pub(crate) toolpath: Vec<Vec<Vec<[f64; 2]>>>,
     pub(crate) fit_requested: bool,
     pub(crate) file_dialog: FileDialog,
     pub(crate) file_docs: Vec<(String, GerberDoc)>,
@@ -33,14 +42,19 @@ pub struct PcbApp {
 impl Default for PcbApp {
     fn default() -> Self {
         Self {
+            origin: Position { x: 0, y: 0 },
             camera: Camera::default(),
             path_text: String::new(),
             expert_mode: false,
-            bits: vec![Bit::new("V-bit 30°", 0.1), Bit::new("End mill 0.8", 0.8)],
+            bits: vec![
+                Bit::v_bit("V-bit 30°", 0.1, 30.0),
+                Bit::flat("End mill 0.8", 0.8),
+            ],
             selected_bit: 0,
             view_mode: ViewMode::Gerber,
             log: vec!["Ready. Drop a Gerber file on the window.".into()],
             layers: Vec::new(),
+            toolpath: Vec::new(),
             fit_requested: false,
             file_dialog: FileDialog::new().add_file_filter_extensions(
                 "Gerber and ZIP files",
@@ -59,10 +73,9 @@ impl PcbApp {
         for file in dropped {
             let path = file.path();
             if path.is_file() {
-                self.path_text = path.display().to_string();
-                self.file_docs = grb_parse(self.path_text.clone()).unwrap();
+                self.load_from_path(path.display().to_string());
             } else {
-                self.log.push(format!("some shit gone wrong"));
+                self.log.push("Could not read the dropped file.".into());
             }
         }
     }
@@ -117,35 +130,48 @@ impl PcbApp {
                 },
             });
         }
+        self.origin = origin;
         self.fit_requested = true;
     }
-fn load_from_path(&mut self, path: String) {
-    self.path_text = path.clone();
-    match grb_parse(path) {
-        Ok(docs) => {
-            self.file_docs = docs;
-            self.load_layers();
+    fn load_from_path(&mut self, path: String) {
+        self.path_text = path.clone();
+        match grb_parse(path) {
+            Ok(docs) => {
+                self.file_docs = docs;
+                self.load_layers();
+            }
+            Err(error) => self.log.push(format!("Load failed: {error}")),
         }
-        Err(error) => self.log.push(format!("Load failed: {error}")),
     }
-}
+
     pub(crate) fn generate(&mut self) {
-        let (name, feedrate, depth) = {
-            let bit = &self.bits[self.selected_bit];
-            (bit.name.clone(), bit.feedrate_mm_s, bit.depth_per_pass_mm)
+        let bit = self.bits[self.selected_bit].clone();
+        let depth_mm = bit.depth_per_pass_mm as f64; // for a V-bit, use your isolation depth here
+
+        let Some(layer) = self.layers.iter().find(|l| l.kind == LayerKind::Copper) else {
+            self.log.push("No copper layer loaded.".into());
+            return;
         };
-        self.log.push(format!(
-            "Generate: bit '{name}', {feedrate:.2} mm/s, {depth:.3} mm/pass"
-        ));
 
-        let copper_islands: usize = self
-            .layers
+        let params = IsolationParams {
+            cut_width_mm: bit.cut_width_mm(depth_mm),
+            extra_clearance_mm: 0.02,
+            passes: 1,
+            stepover_ratio: 0.6,
+            max_chord_error_mm: 0.005,
+        };
+
+        let (passes, warnings) = isolation::isolation_passes(&layer.islands, &params);
+        self.toolpath = passes
             .iter()
-            .filter(|layer| layer.kind == LayerKind::Copper)
-            .map(|layer| layer.islands.len())
-            .sum();
-        self.log.push(format!("{copper_islands} copper islands"));
-
+            .map(|pass| loops_to_mm(&pass.loops, self.origin))
+            .collect();
+        self.log.extend(warnings);
+        self.log.push(format!(
+            "{} pass(es), {} loops in pass 1",
+            passes.len(),
+            passes.first().map_or(0, |p| p.loops.len())
+        ));
         self.view_mode = ViewMode::Toolpath;
     }
 }

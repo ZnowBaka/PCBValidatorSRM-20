@@ -1,4 +1,4 @@
-use crate::app::PcbApp;
+use crate::app::{PcbApp, ViewMode};
 use eframe::egui;
 
 pub fn show(app: &mut PcbApp, ui: &mut egui::Ui) {
@@ -39,6 +39,20 @@ pub fn show(app: &mut PcbApp, ui: &mut egui::Ui) {
                 .map(|&p| app.camera.to_screen(rect, p))
                 .collect();
             painter.add(egui::Shape::closed_line(points, stroke));
+        }
+    }
+    if app.view_mode == ViewMode::Toolpath {
+        for (index, pass) in app.toolpath.iter().enumerate() {
+            // Later passes get a slightly different shade so you can tell them apart.
+            let shade = 255 - (index as u8).saturating_mul(40);
+            let stroke = egui::Stroke::new(1.5, egui::Color32::from_rgb(shade, shade, 0));
+            for path in pass {
+                let points: Vec<egui::Pos2> = path
+                    .iter()
+                    .map(|&p| app.camera.to_screen(rect, p))
+                    .collect();
+                painter.add(egui::Shape::closed_line(points, stroke));
+            }
         }
     }
 }

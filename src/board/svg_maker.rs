@@ -20,7 +20,12 @@ struct Bounds {
 
 impl Bounds {
     fn empty() -> Self {
-        Bounds { min_x: f64::INFINITY, min_y: f64::INFINITY, max_x: f64::NEG_INFINITY, max_y: f64::NEG_INFINITY }
+        Bounds {
+            min_x: f64::INFINITY,
+            min_y: f64::INFINITY,
+            max_x: f64::NEG_INFINITY,
+            max_y: f64::NEG_INFINITY,
+        }
     }
 
     // grow the box to contain a point, padded by `pad` on every side
@@ -59,7 +64,12 @@ fn bounds(layers: &[(&str, &[Item])]) -> Bounds {
     }
     if b.min_x > b.max_x {
         // nothing to draw: give the SVG a harmless 1x1 mm box
-        b = Bounds { min_x: 0.0, min_y: 0.0, max_x: 1.0, max_y: 1.0 };
+        b = Bounds {
+            min_x: 0.0,
+            min_y: 0.0,
+            max_x: 1.0,
+            max_y: 1.0,
+        };
     }
     b
 }
@@ -108,7 +118,10 @@ fn write_shape(out: &mut String, shape: &Shape, color: &str, flip: &dyn Fn(f64) 
 pub fn layers_to_svg(layers: &[(&str, &[Item])]) -> String {
     let b = bounds(layers);
     let (vx, vy) = (b.min_x - MARGIN_MM, b.min_y - MARGIN_MM);
-    let (vw, vh) = (b.max_x - b.min_x + 2.0 * MARGIN_MM, b.max_y - b.min_y + 2.0 * MARGIN_MM);
+    let (vw, vh) = (
+        b.max_x - b.min_x + 2.0 * MARGIN_MM,
+        b.max_y - b.min_y + 2.0 * MARGIN_MM,
+    );
     let flip = |y: f64| b.max_y + b.min_y - y;
 
     let mut s = String::new();
@@ -119,7 +132,11 @@ pub fn layers_to_svg(layers: &[(&str, &[Item])]) -> String {
         vh * PX_PER_MM
     )
     .unwrap();
-    writeln!(s, r##"<rect x="{vx:.4}" y="{vy:.4}" width="{vw:.4}" height="{vh:.4}" fill="#ffffff"/>"##).unwrap();
+    writeln!(
+        s,
+        r##"<rect x="{vx:.4}" y="{vy:.4}" width="{vw:.4}" height="{vh:.4}" fill="#ffffff"/>"##
+    )
+    .unwrap();
 
     for (i, (color, items)) in layers.iter().enumerate() {
         // mask: starts black (nothing), dark shapes paint white, clear shapes paint black
@@ -128,7 +145,11 @@ pub fn layers_to_svg(layers: &[(&str, &[Item])]) -> String {
             r#"<mask id="m{i}" maskUnits="userSpaceOnUse" x="{vx:.4}" y="{vy:.4}" width="{vw:.4}" height="{vh:.4}">"#
         )
         .unwrap();
-        writeln!(s, r##"<rect x="{vx:.4}" y="{vy:.4}" width="{vw:.4}" height="{vh:.4}" fill="#000000"/>"##).unwrap();
+        writeln!(
+            s,
+            r##"<rect x="{vx:.4}" y="{vy:.4}" width="{vw:.4}" height="{vh:.4}" fill="#000000"/>"##
+        )
+        .unwrap();
         for item in items.iter() {
             let paint = if item.dark { "#ffffff" } else { "#000000" };
             write_shape(&mut s, &item.shape, paint, &flip);

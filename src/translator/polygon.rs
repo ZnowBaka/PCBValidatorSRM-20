@@ -61,7 +61,11 @@ fn segment_rectangle(start: Position, end: Position, stroke_width: i64) -> Optio
     ])
 }
 
-fn stroke_to_poly(path: &[Position], stroke_width: i64, max_cord_error: i64) -> Vec<Vec<Position>> {
+pub fn stroke_to_poly(
+    path: &[Position],
+    stroke_width: i64,
+    max_cord_error: i64,
+) -> Vec<Vec<Position>> {
     let mut polygons = Vec::new();
 
     for &vertex in path {
@@ -85,7 +89,7 @@ fn twice_signed_area(polygon: &[Position]) -> i128 {
     area_sum
 }
 
-fn ensure_counter_clockwise(polygon: &mut Vec<Position>) {
+pub fn ensure_counter_clockwise(polygon: &mut Vec<Position>) {
     if twice_signed_area(polygon) < 0 {
         polygon.reverse();
     }

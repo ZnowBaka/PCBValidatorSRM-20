@@ -7,7 +7,10 @@ pub struct Camera {
 
 impl Default for Camera {
     fn default() -> Self {
-        Self { scale: 10.0, pan: egui::Vec2::ZERO }
+        Self {
+            scale: 10.0,
+            pan: egui::Vec2::ZERO,
+        }
     }
 }
 

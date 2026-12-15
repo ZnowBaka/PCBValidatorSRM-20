@@ -20,3 +20,5 @@ pub struct CopperIsland {
     pub outer_boundary: Vec<Position>,
     pub holes: Vec<Vec<Position>>,
 }
+
+pub const NM_PER_MM: f64 = 1_000_000.0;

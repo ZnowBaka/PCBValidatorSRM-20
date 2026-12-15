@@ -32,3 +32,14 @@ pub fn islands_to_rings(islands: &[CopperIsland], origin: Position) -> Option<Bo
     }
     Some(board)
 }
+
+pub fn loops_to_mm(loops: &[Vec<Position>], origin: Position) -> Vec<Vec<[f64; 2]>> {
+    loops
+        .iter()
+        .map(|l| {
+            l.iter()
+                .map(|p| [(p.x - origin.x) as f64 / 1e6, (p.y - origin.y) as f64 / 1e6])
+                .collect()
+        })
+        .collect()
+}
