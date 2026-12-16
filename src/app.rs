@@ -121,9 +121,10 @@ impl PcbApp {
                 kind,
                 islands,
                 board,
-                visible: matches!(kind, LayerKind::Copper | LayerKind::Outline),
+                visible: matches!(kind, LayerKind::Copper_top | LayerKind::Copper_bottom | LayerKind::Outline),
                 color: match kind {
-                    LayerKind::Copper => Color32::from_rgb(200, 150, 50),
+                    LayerKind::Copper_top => Color32::from_rgb(200, 150, 50),
+                    LayerKind::Copper_bottom => Color32::from_rgb(150, 200, 50),
                     LayerKind::Outline => Color32::from_rgb(230, 220, 90),
                     LayerKind::Silkscreen => Color32::from_gray(200),
                     LayerKind::Mask => Color32::from_rgb(60, 140, 80),
@@ -148,7 +149,7 @@ impl PcbApp {
         let bit = self.bits[self.selected_bit].clone();
         let depth_mm = bit.depth_per_pass_mm as f64; // for a V-bit, use your isolation depth here
 
-        let Some(layer) = self.layers.iter().find(|l| l.kind == LayerKind::Copper) else {
+        let Some(layer) = self.layers.iter().find(|l| l.kind == LayerKind::Copper_top) else {
             self.log.push("No copper layer loaded.".into());
             return;
         };
@@ -173,6 +174,17 @@ impl PcbApp {
             passes.first().map_or(0, |p| p.loops.len())
         ));
         self.view_mode = ViewMode::Toolpath;
+        for (i, l) in self.toolpath[0].iter().enumerate() {
+    let (mut min_x, mut max_x) = (f64::MAX, f64::MIN);
+    let (mut min_y, mut max_y) = (f64::MAX, f64::MIN);
+    for p in l {
+        min_x = min_x.min(p[0]); max_x = max_x.max(p[0]);
+        min_y = min_y.min(p[1]); max_y = max_y.max(p[1]);
+    }
+    self.log.push(format!(
+        "loop {i}: {} pts, {:.1} x {:.1} mm", l.len(), max_x - min_x, max_y - min_y
+    ));
+}
     }
 }
 impl eframe::App for PcbApp {

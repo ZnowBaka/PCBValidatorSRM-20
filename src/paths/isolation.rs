@@ -154,7 +154,7 @@ fn cut_overlap_area_nm2(loops: &[Vec<Position>], cut_width_nm: i64, copper: &Pol
     for l in loops {
         let mut path = l.clone();
         path.push(l[0]); // close the loop
-        cut_polys.extend(stroke_to_polygons(&path, cut_width_nm, 5_000));
+        cut_polys.extend(stroke_to_poly(&path, cut_width_nm, 5_000));
         for p in &mut cut_polys {
             ensure_counter_clockwise(p)
         }
