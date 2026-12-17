@@ -9,8 +9,8 @@ use crate::board::{
 };
 
 use crate::paths::{
-    isolation::{self, IsolationParams},
     gaps::pick_isolation_bit,
+    isolation::{self, IsolationParams, isolation_passes},
 };
 use crate::tools::bit::*;
 use crate::translator::{
@@ -18,6 +18,7 @@ use crate::translator::{
     geometry::{islands_to_rings, loops_to_mm},
     interpret,
     types::*,
+    pos_converter::*
 };
 use crate::ui::canvas::camera::Camera;
 
@@ -125,7 +126,10 @@ impl PcbApp {
                 kind,
                 islands,
                 board,
-                visible: matches!(kind, LayerKind::CopperTop | LayerKind::CopperBottom | LayerKind::Outline),
+                visible: matches!(
+                    kind,
+                    LayerKind::CopperTop | LayerKind::CopperBottom | LayerKind::Outline
+                ),
                 color: match kind {
                     LayerKind::CopperTop => Color32::from_rgb(200, 150, 50),
                     LayerKind::CopperBottom => Color32::from_rgb(150, 200, 50),
@@ -150,11 +154,10 @@ impl PcbApp {
     }
 
     pub(crate) fn generate(&mut self) {
-
-         let Some(layer) = self.layers.iter().find(|l| l.kind == LayerKind::CopperTop) else {
+        let Some(layer) = self.layers.iter().find(|l| l.kind == LayerKind::CopperTop) else {
             self.log.push("No copper layer loaded.".into());
             return;
-        };      
+        };
         let bit = pick_isolation_bit(&layer.islands, &self.bits, 0.02).unwrap();
         self.log.push(format!("bit choice {}", bit.bit_index));
         let depth_mm = bit.depth_mm as f64;
@@ -167,9 +170,7 @@ impl PcbApp {
             max_chord_error_mm: 0.005,
         };
 
-
-
-        let (passes, warnings) = isolation::isolation_passes(&layer.islands, &params);
+        let (passes, warnings) = isolation_passes(&layer.islands, &params);
         self.toolpath = passes
             .iter()
             .map(|pass| loops_to_mm(&pass.loops, self.origin))
@@ -180,19 +181,39 @@ impl PcbApp {
             passes.len(),
             passes.first().map_or(0, |p| p.loops.len())
         ));
+        let mut double_pos_vec = Vec::new();
+        for i in self.toolpath[0].iter().enumerate() {
+
+            for j in i.1.iter().enumerate() {
+                double_pos_vec.push(DoublePos::new(&j.1));
+            }
+            //println!("{:?}", self.toolpath);
+
+           // for j in i.1.iter().enumerate() {
+              //  println!("p9oop")
+            //}
+        }
+        for i in 0..double_pos_vec.len(){
+        println!("{:?}", double_pos_vec[i]);
+        }
         self.view_mode = ViewMode::Toolpath;
         for (i, l) in self.toolpath[0].iter().enumerate() {
-    let (mut min_x, mut max_x) = (f64::MAX, f64::MIN);
-    let (mut min_y, mut max_y) = (f64::MAX, f64::MIN);
-    for p in l {
-        min_x = min_x.min(p[0]); max_x = max_x.max(p[0]);
-        min_y = min_y.min(p[1]); max_y = max_y.max(p[1]);
-    }
-    self.log.push(format!(
-        "loop {i}: {} pts, {:.1} x {:.1} mm: recommended bit {}", l.len(), max_x - min_x, max_y - min_y, &self.bits[bit.bit_index].name 
-
-    ));
-}
+            let (mut min_x, mut max_x) = (f64::MAX, f64::MIN);
+            let (mut min_y, mut max_y) = (f64::MAX, f64::MIN);
+            for p in l {
+                min_x = min_x.min(p[0]);
+                max_x = max_x.max(p[0]);
+                min_y = min_y.min(p[1]);
+                max_y = max_y.max(p[1]);
+            }
+            self.log.push(format!(
+                "loop {i}: {} pts, {:.1} x {:.1} mm: recommended bit {}",
+                l.len(),
+                max_x - min_x,
+                max_y - min_y,
+                &self.bits[bit.bit_index].name
+            ));
+        }
     }
 }
 impl eframe::App for PcbApp {

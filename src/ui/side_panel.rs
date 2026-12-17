@@ -24,7 +24,7 @@ pub(super) fn show(app: &mut PcbApp, root: &mut egui::Ui) {
                             }
                         });
                     if ui.button("+").on_hover_text("Add bit").clicked() {
-                       // app.bits.push(Bit::new("New bit", 0.5));
+                        // app.bits.push(Bit::new("New bit", 0.5));
                         app.selected_bit = app.bits.len() - 1;
                     }
                     if ui.button("−").on_hover_text("Remove bit").clicked() && app.bits.len() > 1
@@ -50,9 +50,9 @@ pub(super) fn show(app: &mut PcbApp, root: &mut egui::Ui) {
 
                         ui.label("Diameter");
                         //ui.add(
-                           // egui::DragValue::new(&mut bit.diameter_mm)
-                              //  .speed(0.01)
-                               // .suffix(" mm"),
+                        // egui::DragValue::new(&mut bit.diameter_mm)
+                        //  .speed(0.01)
+                        // .suffix(" mm"),
                         //);
                         ui.end_row();
 

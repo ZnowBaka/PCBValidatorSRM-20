@@ -5,7 +5,7 @@ impl Steps {
     pub fn from_mm(mm: f64) -> Self {
         Steps((mm * 100.0).round() as i32)
     }
-}
+ }
 
 pub enum Cmd {
     Init, //sætter også spindal til true så med mindre spindal skal være låst til scribing er der ikke grund til at bruge spindel command
@@ -15,7 +15,7 @@ pub enum Cmd {
     Spindle(bool), //bestemmer om spindel må rotere
     MoveTo(Steps, Steps), //bevæger toolet til givet position med defineret Z2 højde
     CutTo(Steps, Steps), //samme som MoveTo men med Z1 value
-    Dwell(u16), //toolet venter i den defineret til som er i millisekunder
+    Dwell(u16), //toolet venter i den defineret tid som er i millisekunder
     Stop, //stopper maskinen brug kun i nødstilfælde da maskinen kun kan startes igen via kontrolpanel
     SpindleRPM(u32), //sætter spindel rpm på maskinen som kan styres på 2 måder 0-15 er en range fra maskinens minimum hastighed til maximum hvor 0 er min og 15 er max derudover vil tal over 100 tætte en specifik rpm
     Home

@@ -9,7 +9,7 @@ pub enum BitRole {
     Outline,
     Drill,
 }
-    
+
 #[derive(Clone)]
 pub struct Bit {
     pub name: String,
@@ -20,8 +20,8 @@ pub struct Bit {
     pub plunge_rate_mm_s: f32,
     pub spindle_rpm: u32,
     pub stepover_pct: f32,
-    pub min_depth_mm: f32,   // shallowest useful cut (V-bits)
-pub max_depth_mm: f32,   // deepest you allow for isolation (V-bits)
+    pub min_depth_mm: f32, // shallowest useful cut (V-bits)
+    pub max_depth_mm: f32, // deepest you allow for isolation (V-bits)
 }
 
 impl Bit {

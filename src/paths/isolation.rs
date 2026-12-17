@@ -1,4 +1,7 @@
-use crate::translator::{ types::*, polygon::{stroke_to_poly, ensure_counter_clockwise}};
+use crate::translator::{
+    polygon::{ensure_counter_clockwise, stroke_to_poly},
+    types::*,
+};
 use i_overlay::{
     core::{fill_rule::FillRule, overlay_rule::OverlayRule},
     float::single::SingleFloatOverlay,
@@ -11,7 +14,6 @@ use i_overlay::{
 type Ring = Vec<[f64; 2]>;
 type PolygonWithHoles = Vec<Ring>; // [0] = outer boundary, rest = holes
 type PolygonSet = Vec<PolygonWithHoles>;
-
 
 // parameters
 
@@ -142,7 +144,7 @@ pub fn isolation_passes(
         p.cut_width_mm
     ));
         }
-           passes.push(IsolationPass {
+        passes.push(IsolationPass {
             offset_mm: offset_nm / NM_PER_MM,
             loops: set_to_loops(&grown),
         });

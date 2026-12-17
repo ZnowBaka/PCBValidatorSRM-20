@@ -14,11 +14,18 @@ pub fn pick_isolation_bit(
     extra_clearance_mm: f64,
 ) -> Result<BitChoice, String> {
     let gaps = island_gaps(islands, 10.0 * NM_PER_MM);
-    let narrowest_mm = gaps.iter().map(|g| g.width_nm / NM_PER_MM).fold(f64::MAX, f64::min);
+    let narrowest_mm = gaps
+        .iter()
+        .map(|g| g.width_nm / NM_PER_MM)
+        .fold(f64::MAX, f64::min);
     let max_cut_mm = narrowest_mm - 2.0 * extra_clearance_mm;
 
     let mut candidates: Vec<(usize, f64, f64)> = Vec::new();
-    for (i, bit) in bits.iter().enumerate().filter(|(_, b)| b.role == BitRole::Isolation) {
+    for (i, bit) in bits
+        .iter()
+        .enumerate()
+        .filter(|(_, b)| b.role == BitRole::Isolation)
+    {
         match bit.kind {
             BitKind::Flat { diameter_mm } => {
                 if diameter_mm <= max_cut_mm {
@@ -35,12 +42,14 @@ pub fn pick_isolation_bit(
                 }
             }
         }
-    }
+     }
 
     // Flat bits first, then widest first.
     let is_flat = |i: usize| matches!(bits[i].kind, BitKind::Flat { .. });
     candidates.sort_by(|a, b| {
-        is_flat(b.0).cmp(&is_flat(a.0)).then(b.1.partial_cmp(&a.1).unwrap())
+        is_flat(b.0)
+            .cmp(&is_flat(a.0))
+            .then(b.1.partial_cmp(&a.1).unwrap())
     });
 
     for (bit_index, cut_width_mm, depth_mm) in candidates {
@@ -53,7 +62,11 @@ pub fn pick_isolation_bit(
         };
         let (_, warnings) = isolation::isolation_passes(islands, &params);
         if warnings.is_empty() {
-            return Ok(BitChoice { bit_index, cut_width_mm, depth_mm });
+            return Ok(BitChoice {
+                bit_index,
+                cut_width_mm,
+                depth_mm,
+            });
         }
     }
 
@@ -62,7 +75,6 @@ pub fn pick_isolation_bit(
         narrowest_mm, max_cut_mm
     ))
 }
-
 
 /// Smallest edge-to-edge distance between two separate islands.
 pub struct IslandGap {
@@ -86,7 +98,12 @@ fn island_bounds(island: &CopperIsland) -> Option<Bounds> {
     // Holes lie inside the outer boundary, so the outer boundary is enough.
     let mut points = island.outer_boundary.iter();
     let first = points.next()?;
-    let mut bounds = Bounds { min_x: first.x, min_y: first.y, max_x: first.x, max_y: first.y };
+    let mut bounds = Bounds {
+        min_x: first.x,
+        min_y: first.y,
+        max_x: first.x,
+        max_y: first.y,
+    };
     for p in points {
         bounds.min_x = bounds.min_x.min(p.x);
         bounds.min_y = bounds.min_y.min(p.y);
@@ -155,7 +172,11 @@ pub fn island_gaps(islands: &[CopperIsland], search_limit_nm: f64) -> Vec<Island
             }
             let width_nm = closest_distance(&islands[a], &islands[b]);
             if width_nm <= search_limit_nm {
-                gaps.push(IslandGap { island_a: a, island_b: b, width_nm });
+                gaps.push(IslandGap {
+                    island_a: a,
+                    island_b: b,
+                    width_nm,
+                });
             }
         }
     }

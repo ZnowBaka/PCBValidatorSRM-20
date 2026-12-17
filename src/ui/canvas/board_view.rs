@@ -52,7 +52,6 @@ pub fn show(app: &mut PcbApp, ui: &mut egui::Ui) {
                     .map(|&p| app.camera.to_screen(rect, p))
                     .collect();
                 painter.add(egui::Shape::closed_line(points, stroke));
-                
             }
         }
     }
