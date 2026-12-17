@@ -7,7 +7,11 @@ use crate::board::{
     layer::{LayerKind, LoadedLayer, guess_layer_kind},
     loader::grb_parse,
 };
-use crate::paths::isolation::{self, IsolationParams};
+
+use crate::paths::{
+    isolation::{self, IsolationParams},
+    gaps::pick_isolation_bit,
+};
 use crate::tools::bit::*;
 use crate::translator::{
     copper,
@@ -121,10 +125,10 @@ impl PcbApp {
                 kind,
                 islands,
                 board,
-                visible: matches!(kind, LayerKind::Copper_top | LayerKind::Copper_bottom | LayerKind::Outline),
+                visible: matches!(kind, LayerKind::CopperTop | LayerKind::CopperBottom | LayerKind::Outline),
                 color: match kind {
-                    LayerKind::Copper_top => Color32::from_rgb(200, 150, 50),
-                    LayerKind::Copper_bottom => Color32::from_rgb(150, 200, 50),
+                    LayerKind::CopperTop => Color32::from_rgb(200, 150, 50),
+                    LayerKind::CopperBottom => Color32::from_rgb(150, 200, 50),
                     LayerKind::Outline => Color32::from_rgb(230, 220, 90),
                     LayerKind::Silkscreen => Color32::from_gray(200),
                     LayerKind::Mask => Color32::from_rgb(60, 140, 80),
@@ -146,21 +150,24 @@ impl PcbApp {
     }
 
     pub(crate) fn generate(&mut self) {
-        let bit = self.bits[self.selected_bit].clone();
-        let depth_mm = bit.depth_per_pass_mm as f64; // for a V-bit, use your isolation depth here
 
-        let Some(layer) = self.layers.iter().find(|l| l.kind == LayerKind::Copper_top) else {
+         let Some(layer) = self.layers.iter().find(|l| l.kind == LayerKind::CopperTop) else {
             self.log.push("No copper layer loaded.".into());
             return;
-        };
+        };      
+        let bit = pick_isolation_bit(&layer.islands, &self.bits, 0.02).unwrap();
+        self.log.push(format!("bit choice {}", bit.bit_index));
+        let depth_mm = bit.depth_mm as f64;
 
         let params = IsolationParams {
-            cut_width_mm: bit.cut_width_mm(depth_mm),
+            cut_width_mm: bit.cut_width_mm,
             extra_clearance_mm: 0.02,
             passes: 1,
             stepover_ratio: 0.6,
             max_chord_error_mm: 0.005,
         };
+
+
 
         let (passes, warnings) = isolation::isolation_passes(&layer.islands, &params);
         self.toolpath = passes
@@ -182,7 +189,8 @@ impl PcbApp {
         min_y = min_y.min(p[1]); max_y = max_y.max(p[1]);
     }
     self.log.push(format!(
-        "loop {i}: {} pts, {:.1} x {:.1} mm", l.len(), max_x - min_x, max_y - min_y
+        "loop {i}: {} pts, {:.1} x {:.1} mm: recommended bit {}", l.len(), max_x - min_x, max_y - min_y, &self.bits[bit.bit_index].name 
+
     ));
 }
     }

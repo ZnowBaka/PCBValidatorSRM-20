@@ -18,8 +18,8 @@ pub struct LoadedLayer {
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum LayerKind {
-    Copper_top,
-    Copper_bottom,
+    CopperTop,
+    CopperBottom,
     Outline,
     Silkscreen,
     Mask,
@@ -27,9 +27,9 @@ pub enum LayerKind {
 pub fn guess_layer_kind(file_name: &str) -> Option<LayerKind> {
     let name = file_name.to_lowercase();
     if name.contains("top") || name.ends_with(".gtl") || name.ends_with(".gbl") {
-        Some(LayerKind::Copper_top)
+        Some(LayerKind::CopperTop)
     } else if name.contains("bottom") || name.ends_with(".gbl") {
-        Some(LayerKind::Copper_bottom)
+        Some(LayerKind::CopperBottom)
     } else if name.contains("profile")
         || name.contains("edge_cuts")
         || name.ends_with(".gko")

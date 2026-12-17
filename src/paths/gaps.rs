@@ -13,11 +13,10 @@ pub fn pick_isolation_bit(
     bits: &[Bit],
     extra_clearance_mm: f64,
 ) -> Result<BitChoice, String> {
-    let gaps = island_gaps(islands, 10.0 * NM_PER_MM); // from the earlier answer
+    let gaps = island_gaps(islands, 10.0 * NM_PER_MM);
     let narrowest_mm = gaps.iter().map(|g| g.width_nm / NM_PER_MM).fold(f64::MAX, f64::min);
     let max_cut_mm = narrowest_mm - 2.0 * extra_clearance_mm;
 
-    // (bit index, cut width, depth)
     let mut candidates: Vec<(usize, f64, f64)> = Vec::new();
     for (i, bit) in bits.iter().enumerate().filter(|(_, b)| b.role == BitRole::Isolation) {
         match bit.kind {
@@ -28,7 +27,6 @@ pub fn pick_isolation_bit(
             }
             BitKind::V { tip_mm, angle_deg } => {
                 let slope = 2.0 * (angle_deg.to_radians() / 2.0).tan();
-                // depth at which the V-bit fills the limit, clamped to the allowed range
                 let depth = ((max_cut_mm - tip_mm) / slope)
                     .clamp(bit.min_depth_mm as f64, bit.max_depth_mm as f64);
                 let width = bit.cut_width_mm(depth);
@@ -65,7 +63,6 @@ pub fn pick_isolation_bit(
     ))
 }
 
-use crate::translator::types::*;
 
 /// Smallest edge-to-edge distance between two separate islands.
 pub struct IslandGap {
