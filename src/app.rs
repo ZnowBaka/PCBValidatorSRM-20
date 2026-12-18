@@ -39,6 +39,7 @@ pub struct PcbApp {
     pub(crate) log: Vec<String>,
     pub(crate) layers: Vec<LoadedLayer>,
     pub(crate) toolpath: Vec<Vec<Vec<[f64; 2]>>>,
+    pub(crate) differing_paths: Vec<[String, toolpath]>,
     pub(crate) fit_requested: bool,
     pub(crate) file_dialog: FileDialog,
     pub(crate) file_docs: Vec<(String, GerberDoc)>,
@@ -60,6 +61,7 @@ impl Default for PcbApp {
             log: vec!["Ready. Drop a Gerber file on the window.".into()],
             layers: Vec::new(),
             toolpath: Vec::new(),
+            differing_paths: Vec::new(),
             fit_requested: false,
             file_dialog: FileDialog::new().add_file_filter_extensions(
                 "Gerber and ZIP files",
@@ -154,10 +156,19 @@ impl PcbApp {
     }
 
     pub(crate) fn generate(&mut self) {
-        let Some(layer) = self.layers.iter().find(|l| l.kind == LayerKind::CopperTop) else {
-            self.log.push("No copper layer loaded.".into());
+        let Some(layerTop) = self.layers.iter().find(|l| l.kind == LayerKind::CopperTop) else {
+            self.log.push("No CopperTop layer loaded.".into());
             return;
         };
+        let Some(layerOutline) = self.layers.iter().find(|l| l.kind == LayerKind::Outline) else {
+            self.log.push("No Outline.".into());
+            return;
+        };
+         let Some(layerBottom) = self.layers.iter().find(|l| l.kind == LayerKind::CopperBottom) else {
+            self.log.push("No CopperBottom layer loaded.".into());
+            return;
+        };
+ 
         let bit = pick_isolation_bit(&layer.islands, &self.bits, 0.02).unwrap();
         self.log.push(format!("bit choice {}", bit.bit_index));
         let depth_mm = bit.depth_mm as f64;
@@ -182,19 +193,26 @@ impl PcbApp {
             passes.first().map_or(0, |p| p.loops.len())
         ));
         let mut double_pos_vec = Vec::new();
+        //let mut loops = Vec::new();
         for i in self.toolpath[0].iter().enumerate() {
-
+            println!("this is I len{:?}", i.1.len());
+            // .push to array tuple [STring, vec!] string = loop name IE traces
             for j in i.1.iter().enumerate() {
                 double_pos_vec.push(DoublePos::new(&j.1));
             }
+            //double_pos_vec.push()
             //println!("{:?}", self.toolpath);
 
            // for j in i.1.iter().enumerate() {
               //  println!("p9oop")
             //}
         }
+
+        //for i in new tuple array, double_pos_vec(DoublePos::new())
+        //for each steos convert to rml
+        //write to file.
         for i in 0..double_pos_vec.len(){
-        println!("{:?}", double_pos_vec[i]);
+       // println!("{:?}", double_pos_vec[i]);
         }
         self.view_mode = ViewMode::Toolpath;
         for (i, l) in self.toolpath[0].iter().enumerate() {
