@@ -5,7 +5,7 @@ pub fn show(app: &mut PcbApp, ui: &mut egui::Ui) {
     let (response, painter) =
         ui.allocate_painter(ui.available_size(), egui::Sense::click_and_drag());
     let rect = response.rect;
-    painter.rect_filled(rect, 0.0, egui::Color32::from_rgb(18, 40, 28));
+    painter.rect_filled(rect, 0.0, egui::Color32::BLACK);
 
     if app.fit_requested {
         let mut min = [f64::MAX; 2];
@@ -34,12 +34,19 @@ pub fn show(app: &mut PcbApp, ui: &mut egui::Ui) {
         let Some(board) = &layer.board else { continue };
         let stroke = egui::Stroke::new(1.5, layer.color);
         for ring in &board.rings {
-            let points: Vec<egui::Pos2> = ring
-                .iter()
-                .map(|&p| app.camera.to_screen(rect, p))
-                .collect();
-            painter.add(egui::Shape::closed_line(points, stroke));
-        }
+    let points: Vec<egui::Pos2> = ring
+        .iter()
+        .map(|&p| app.camera.to_screen(rect, p))
+        .collect();
+
+    if points.len() >= 3 {
+        painter.add(egui::Shape::convex_polygon(
+            points.clone(),
+            layer.color,
+            stroke,
+        ));
+    }
+}
     }
     if app.view_mode == ViewMode::Toolpath {
         for (name, passes) in &app.differing_paths {
