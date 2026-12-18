@@ -3,5 +3,5 @@ pub mod geometry;
 pub mod interpret;
 pub mod polygon;
 pub mod pos_converter;
-pub mod types;
 pub mod rml_commands;
+pub mod types;

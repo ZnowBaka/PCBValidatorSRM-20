@@ -1,6 +1,5 @@
 use crate::translator::rml_commands::*;
 
-
 #[derive(Debug, Clone)]
 pub struct DoublePos {
     pub x: Steps,
@@ -17,10 +16,9 @@ impl DoublePos {
 }
 
 //pub fn convert_to_cmds(posMap: Vec<DoublePos>) -> Result<Vec<Cmd>, String>{
-  //  let mappedCommands: Vec<Cmd> = Vec::new();
-    
-    //  Ok();
+//  let mappedCommands: Vec<Cmd> = Vec::new();
 
-    //Err(format!(""));
+//  Ok();
+
+//Err(format!(""));
 //}
-

@@ -2,6 +2,7 @@ use eframe::egui;
 use eframe::egui::Color32;
 use egui_file_dialog::FileDialog;
 use gerber_parser::GerberDoc;
+use std::collections::HashMap;
 
 use crate::board::{
     layer::{LayerKind, LoadedLayer, guess_layer_kind},
@@ -17,8 +18,8 @@ use crate::translator::{
     copper,
     geometry::{islands_to_rings, loops_to_mm},
     interpret,
+    pos_converter::*,
     types::*,
-    pos_converter::*
 };
 use crate::ui::canvas::camera::Camera;
 
@@ -39,7 +40,7 @@ pub struct PcbApp {
     pub(crate) log: Vec<String>,
     pub(crate) layers: Vec<LoadedLayer>,
     pub(crate) toolpath: Vec<Vec<Vec<[f64; 2]>>>,
-    pub(crate) differing_paths: Vec<[String, toolpath]>,
+    pub(crate) differing_paths: HashMap<String, Vec<Vec<Vec<[f64; 2]>>>>,
     pub(crate) fit_requested: bool,
     pub(crate) file_dialog: FileDialog,
     pub(crate) file_docs: Vec<(String, GerberDoc)>,
@@ -61,7 +62,7 @@ impl Default for PcbApp {
             log: vec!["Ready. Drop a Gerber file on the window.".into()],
             layers: Vec::new(),
             toolpath: Vec::new(),
-            differing_paths: Vec::new(),
+            differing_paths: HashMap::new(),
             fit_requested: false,
             file_dialog: FileDialog::new().add_file_filter_extensions(
                 "Gerber and ZIP files",
@@ -156,24 +157,35 @@ impl PcbApp {
     }
 
     pub(crate) fn generate(&mut self) {
-        let Some(layerTop) = self.layers.iter().find(|l| l.kind == LayerKind::CopperTop) else {
+        let Some(layer_top) = self.layers.iter().find(|l| l.kind == LayerKind::CopperTop) else {
             self.log.push("No CopperTop layer loaded.".into());
             return;
         };
-        let Some(layerOutline) = self.layers.iter().find(|l| l.kind == LayerKind::Outline) else {
+        let Some(layer_outline) = self.layers.iter().find(|l| l.kind == LayerKind::Outline) else {
             self.log.push("No Outline.".into());
             return;
         };
-         let Some(layerBottom) = self.layers.iter().find(|l| l.kind == LayerKind::CopperBottom) else {
+        let Some(layer_bottom) = self
+            .layers
+            .iter()
+            .find(|l| l.kind == LayerKind::CopperBottom)
+        else {
             self.log.push("No CopperBottom layer loaded.".into());
             return;
         };
- 
-        let bit = pick_isolation_bit(&layer.islands, &self.bits, 0.02).unwrap();
+
+        let bit = pick_isolation_bit(&layer_top.islands, &self.bits, 0.02).unwrap();
         self.log.push(format!("bit choice {}", bit.bit_index));
         let depth_mm = bit.depth_mm as f64;
 
-        let params = IsolationParams {
+        let top_params = IsolationParams {
+            cut_width_mm: bit.cut_width_mm,
+            extra_clearance_mm: 0.02,
+            passes: 1,
+            stepover_ratio: 0.6,
+            max_chord_error_mm: 0.005,
+        };
+        let outine_params = IsolationParams {
             cut_width_mm: bit.cut_width_mm,
             extra_clearance_mm: 0.02,
             passes: 1,
@@ -181,16 +193,54 @@ impl PcbApp {
             max_chord_error_mm: 0.005,
         };
 
-        let (passes, warnings) = isolation_passes(&layer.islands, &params);
-        self.toolpath = passes
+        let bottom_params = IsolationParams {
+            cut_width_mm: bit.cut_width_mm,
+            extra_clearance_mm: 0.02,
+            passes: 1,
+            stepover_ratio: 0.6,
+            max_chord_error_mm: 0.005,
+        };
+
+        let (passes_top, warnings_top) = isolation_passes(&layer_top.islands, &top_params);
+        let (passes_outline, warnings_outline) =
+            isolation_passes(&layer_outline.islands, &outine_params);
+        let (passes_bottom, warnings_bottom) =
+            isolation_passes(&layer_bottom.islands, &bottom_params);
+
+        self.toolpath = passes_top
             .iter()
             .map(|pass| loops_to_mm(&pass.loops, self.origin))
             .collect();
-        self.log.extend(warnings);
+        self.differing_paths
+            .insert("top".to_string(), self.toolpath.clone());
+
+        self.toolpath = passes_outline
+            .iter()
+            .map(|pass| loops_to_mm(&pass.loops, self.origin))
+            .collect();
+        self.differing_paths
+            .insert("outline".to_string(), self.toolpath.clone());
+
+        self.toolpath = passes_bottom
+            .iter()
+            .map(|pass| loops_to_mm(&pass.loops, self.origin))
+            .collect();
+        self.differing_paths
+            .insert("bottom".to_string(), self.toolpath.clone());
+
+        self.log.extend(warnings_top);
+        self.log.extend(warnings_outline);
+        self.log.extend(warnings_bottom);
         self.log.push(format!(
-            "{} pass(es), {} loops in pass 1",
-            passes.len(),
-            passes.first().map_or(0, |p| p.loops.len())
+            "{}top pass(es), {} loops in top pass
+            {}outline pass(es), {} loops in ouline pass 
+            {} bottom pass(es), {} loops in bottom pass ",
+            passes_top.len(),
+            passes_top.first().map_or(0, |p| p.loops.len()),
+            passes_outline.len(),
+            passes_outline.first().map_or(0, |p| p.loops.len()),
+            passes_bottom.len(),
+            passes_bottom.first().map_or(0, |p| p.loops.len()),
         ));
         let mut double_pos_vec = Vec::new();
         //let mut loops = Vec::new();
@@ -203,34 +253,46 @@ impl PcbApp {
             //double_pos_vec.push()
             //println!("{:?}", self.toolpath);
 
-           // for j in i.1.iter().enumerate() {
-              //  println!("p9oop")
+            // for j in i.1.iter().enumerate() {
+            //  println!("p9oop")
             //}
         }
 
         //for i in new tuple array, double_pos_vec(DoublePos::new())
         //for each steos convert to rml
         //write to file.
-        for i in 0..double_pos_vec.len(){
-       // println!("{:?}", double_pos_vec[i]);
+        for i in 0..double_pos_vec.len() {
+            // println!("{:?}", double_pos_vec[i]);
         }
         self.view_mode = ViewMode::Toolpath;
-        for (i, l) in self.toolpath[0].iter().enumerate() {
-            let (mut min_x, mut max_x) = (f64::MAX, f64::MIN);
-            let (mut min_y, mut max_y) = (f64::MAX, f64::MIN);
-            for p in l {
-                min_x = min_x.min(p[0]);
-                max_x = max_x.max(p[0]);
-                min_y = min_y.min(p[1]);
-                max_y = max_y.max(p[1]);
-            }
-            self.log.push(format!(
-                "loop {i}: {} pts, {:.1} x {:.1} mm: recommended bit {}",
+
+        let bit_name = self.bits[bit.bit_index].name.clone();
+
+        // HashMap order is random, so sort the names for a stable log.
+        let mut names: Vec<&String> = self.differing_paths.keys().collect();
+        names.sort();
+
+        for name in names {
+            let passes = &self.differing_paths[name];
+            for (pass_index, pass) in passes.iter().enumerate() {
+                for (loop_index, l) in pass.iter().enumerate() {
+                    let (mut min_x, mut max_x) = (f64::MAX, f64::MIN);
+                    let (mut min_y, mut max_y) = (f64::MAX, f64::MIN);
+                    for p in l {
+                        min_x = min_x.min(p[0]);
+                        max_x = max_x.max(p[0]);
+                        min_y = min_y.min(p[1]);
+                        max_y = max_y.max(p[1]);
+                    }
+                    self.log.push(format!(
+                "{name} pass {} loop {loop_index}: {} pts, {:.1} x {:.1} mm, bit {bit_name}",
+                pass_index + 1,
                 l.len(),
                 max_x - min_x,
                 max_y - min_y,
-                &self.bits[bit.bit_index].name
             ));
+                }
+            }
         }
     }
 }

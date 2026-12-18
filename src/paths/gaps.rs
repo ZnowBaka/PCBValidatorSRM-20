@@ -42,7 +42,7 @@ pub fn pick_isolation_bit(
                 }
             }
         }
-     }
+    }
 
     // Flat bits first, then widest first.
     let is_flat = |i: usize| matches!(bits[i].kind, BitKind::Flat { .. });

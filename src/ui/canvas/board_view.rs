@@ -42,16 +42,22 @@ pub fn show(app: &mut PcbApp, ui: &mut egui::Ui) {
         }
     }
     if app.view_mode == ViewMode::Toolpath {
-        for (index, pass) in app.toolpath.iter().enumerate() {
-            // Later passes get a slightly different shade so you can tell them apart.
-            let shade = 255 - (index as u8).saturating_mul(40);
-            let stroke = egui::Stroke::new(1.5, egui::Color32::from_rgb(shade, shade, 0));
-            for path in pass {
-                let points: Vec<egui::Pos2> = path
-                    .iter()
-                    .map(|&p| app.camera.to_screen(rect, p))
-                    .collect();
-                painter.add(egui::Shape::closed_line(points, stroke));
+        for (name, passes) in &app.differing_paths {
+            let color = match name.as_str() {
+                "top" => egui::Color32::from_rgb(255, 220, 0),
+                "bottom" => egui::Color32::from_rgb(0, 200, 255),
+                "outline" => egui::Color32::from_rgb(255, 80, 80),
+                _ => egui::Color32::WHITE,
+            };
+            let stroke = egui::Stroke::new(1.5, color);
+            for pass in passes {
+                for path in pass {
+                    let points: Vec<egui::Pos2> = path
+                        .iter()
+                        .map(|&p| app.camera.to_screen(rect, p))
+                        .collect();
+                    painter.add(egui::Shape::closed_line(points, stroke));
+                }
             }
         }
     }
